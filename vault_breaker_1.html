@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vault Breaker — Math Challenge</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --navy:#09091a;--panel:#12122a;--border:#2a2a4a;
+  --gold:#f0c040;--gold2:#c49a20;
+  --blue:#4fc3f7;--green:#66bb6a;--orange:#ffa726;--red:#ef5350;
+  --text:#e0e0f5;--muted:#6666aa;
+}
+body{background:var(--navy);color:var(--text);font-family:'Nunito',sans-serif;min-height:100vh;overflow-x:hidden}
+h1,h2,.screen-title,.diff-tag,.section-label,.vault-name{font-family:'Black Ops One',cursive}
+
+.screen{display:none;min-height:100vh;animation:fadeIn .3s ease}
+.screen.active{display:flex;flex-direction:column}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* HOME */
+#home{align-items:center;padding:0 16px 40px}
+.home-hero{text-align:center;padding:28px 16px 16px}
+.home-hero h1{font-size:clamp(26px,7vw,52px);color:var(--gold);letter-spacing:3px;text-shadow:0 0 30px rgba(240,192,64,.35)}
+.home-sub{color:var(--muted);font-size:12px;margin-top:5px;letter-spacing:1px}
+.prog-row{display:flex;gap:10px;justify-content:center;margin:12px 0 20px}
+.prog-dot{width:10px;height:10px;border-radius:50%;background:var(--border);transition:.3s}
+.prog-dot.done{background:var(--gold)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:500px}
+.vcard{border-radius:16px;padding:20px 12px 16px;text-align:center;cursor:pointer;transition:transform .18s,box-shadow .18s;position:relative;border:2px solid transparent}
+.vcard.unlocked:hover{transform:translateY(-4px);box-shadow:0 10px 28px rgba(0,0,0,.6)}
+.vcard.locked{opacity:.4;cursor:not-allowed}
+.vcard.passed{border-color:var(--gold)!important}
+.vcard[data-v="A"]{background:#0d1e32;border-color:#194060}
+.vcard[data-v="B"]{background:#0d2918;border-color:#1a4828}
+.vcard[data-v="C"]{background:#2c1e08;border-color:#483010}
+.vcard[data-v="D"]{background:#2c0c0c;border-color:#481818}
+.ve{font-size:36px;margin-bottom:6px}
+.vault-name{font-size:20px;letter-spacing:.5px;margin-bottom:4px}
+.vcard[data-v="A"] .vault-name{color:var(--blue)}
+.vcard[data-v="B"] .vault-name{color:var(--green)}
+.vcard[data-v="C"] .vault-name{color:var(--orange)}
+.vcard[data-v="D"] .vault-name{color:var(--red)}
+.vdesc{font-size:11px;color:var(--muted);margin-bottom:10px}
+.diff-tag{font-size:10px;padding:3px 10px;border-radius:20px;letter-spacing:.5px;display:inline-block}
+.vcard[data-v="A"] .diff-tag{background:#0a2c44;color:var(--blue)}
+.vcard[data-v="B"] .diff-tag{background:#0a2c18;color:var(--green)}
+.vcard[data-v="C"] .diff-tag{background:#3c2a00;color:var(--orange)}
+.vcard[data-v="D"] .diff-tag{background:#3c0a0a;color:var(--red)}
+.dnote{font-size:10px;color:#3a3a6a;margin-top:5px}
+.lk{position:absolute;top:8px;right:10px;font-size:16px}
+.ck{position:absolute;top:8px;right:10px;font-size:16px;display:none}
+.reset-btn{margin-top:22px;background:none;border:1px solid var(--border);color:var(--muted);font-family:'Nunito',sans-serif;font-size:12px;padding:6px 18px;border-radius:20px;cursor:pointer;transition:.2s}
+.reset-btn:hover{border-color:var(--red);color:var(--red)}
+
+/* VAULT SCREEN */
+#vs{background:var(--navy)}
+.topbar{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#0a0a1a;border-bottom:1px solid var(--border);flex-shrink:0}
+.back-btn{background:none;border:1px solid var(--border);color:var(--muted);font-family:'Nunito',sans-serif;font-size:12px;padding:5px 12px;border-radius:8px;cursor:pointer;transition:.2s}
+.back-btn:hover{border-color:var(--blue);color:var(--blue)}
+.screen-title{font-size:17px;letter-spacing:1px}
+
+.vbody{flex:1;padding:18px 20px;display:flex;flex-direction:column;align-items:center;max-width:560px;margin:0 auto;width:100%}
+
+/* DOOR */
+.door-wrap{width:190px;height:190px;margin:0 auto 16px;flex-shrink:0}
+.v-out{width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#52527a,#1c1c36 65%);border:8px solid #38385a;position:relative;display:flex;align-items:center;justify-content:center;transition:border-color .4s,box-shadow .4s}
+.v-out.shake{animation:shk .5s ease}
+.v-out.opening{animation:vopen .9s ease forwards}
+@keyframes shk{0%,100%{transform:translateX(0)}15%{transform:translateX(-8px)}30%{transform:translateX(8px)}45%{transform:translateX(-6px)}60%{transform:translateX(6px)}75%{transform:translateX(-3px)}90%{transform:translateX(3px)}}
+@keyframes vopen{0%{transform:rotate(0);box-shadow:none}25%{box-shadow:0 0 50px rgba(240,192,64,.9)}70%{transform:rotate(-20deg);box-shadow:0 0 70px rgba(240,192,64,1)}100%{transform:rotate(-180deg);box-shadow:0 0 90px rgba(240,192,64,.4)}}
+.bolts{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.bolt{position:absolute;width:14px;height:14px;background:radial-gradient(circle at 40%35%,#7a7a9a,#2a2a44);border-radius:50%;border:2px solid #4a4a6a}
+.bt{top:6px;left:50%;transform:translateX(-50%)}
+.bb{bottom:6px;left:50%;transform:translateX(-50%)}
+.bl{left:6px;top:50%;transform:translateY(-50%)}
+.br{right:6px;top:50%;transform:translateY(-50%)}
+.v-dial{width:108px;height:108px;background:radial-gradient(circle at 38%32%,#3c3c5c,#0e0e24);border-radius:50%;border:5px solid #42425c;display:flex;align-items:center;justify-content:center;position:relative}
+.v-dial.spin{animation:dspin 1.8s ease}
+@keyframes dspin{0%{transform:rotate(0)}100%{transform:rotate(720deg)}}
+.v-ctr{width:34px;height:34px;background:radial-gradient(circle at 38%35%,#f0c040,#c49a20);border-radius:50%;border:4px solid #a07810}
+.vletter{font-family:'Black Ops One',cursive;font-size:34px;text-align:center;height:28px;margin-bottom:4px}
+
+/* HINTS */
+.section-label{font-size:11px;letter-spacing:1.5px;color:var(--muted);margin-bottom:8px;align-self:flex-start}
+.hints{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:16px;width:100%}
+.hpill{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;color:#7777bb;letter-spacing:.5px}
+
+/* CODE */
+.ccode{width:100%;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
+.cboxes{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.cbox{width:30px;height:38px;background:#07071a;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'Black Ops One',cursive;font-size:14px;color:var(--blue);transition:.2s}
+.cbox.on{border-color:var(--blue);background:#0a1a2a}
+.cbox.ok{border-color:var(--gold);color:var(--gold);background:#1a1200}
+.csep{background:transparent!important;border:none!important;width:8px;font-size:18px;color:var(--border)}
+.cinput{width:100%;background:#07071a;border:2px solid var(--border);border-radius:10px;color:var(--gold);font-family:'Black Ops One',cursive;font-size:20px;text-align:center;padding:11px;letter-spacing:6px;outline:none;transition:.2s;text-transform:uppercase}
+.cinput:focus{border-color:var(--blue)}
+.ubtn{width:100%;margin-top:11px;padding:13px;background:#0a1e3a;border:2px solid var(--blue);border-radius:10px;color:var(--blue);font-family:'Black Ops One',cursive;font-size:13px;letter-spacing:2px;cursor:pointer;transition:.2s}
+.ubtn:hover{background:#102840}
+.errmsg{text-align:center;color:var(--red);font-size:13px;font-weight:700;margin-top:10px;min-height:20px}
+
+/* SUCCESS OVERLAY */
+.soverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:100;align-items:center;justify-content:center}
+.soverlay.show{display:flex;animation:fadeIn .3s ease}
+.scard{background:var(--panel);border:2px solid var(--gold);border-radius:20px;padding:32px 24px;text-align:center;max-width:340px;width:90%;animation:popIn .4s ease}
+@keyframes popIn{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.sicon{font-size:52px;margin-bottom:10px}
+.stitle{font-family:'Black Ops One',cursive;font-size:24px;color:var(--gold);margin-bottom:8px}
+.ssub{font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.6}
+.snext{background:#182a10;border:2px solid var(--green);border-radius:10px;color:var(--green);font-family:'Black Ops One',cursive;font-size:13px;padding:12px 26px;cursor:pointer;transition:.2s;letter-spacing:1px}
+.snext:hover{background:#243818}
+.shome{background:none;border:1px solid var(--border);border-radius:10px;color:var(--muted);font-family:'Nunito',sans-serif;font-size:13px;padding:10px 18px;cursor:pointer;margin-left:8px;transition:.2s}
+.shome:hover{border-color:var(--blue);color:var(--blue)}
+
+/* ALL DONE */
+#done{align-items:center;justify-content:center;text-align:center;padding:40px 20px}
+.dicon{font-size:68px;margin-bottom:14px}
+#done h1{font-size:clamp(22px,5.5vw,40px);color:var(--gold);margin-bottom:10px}
+#done p{color:var(--muted);font-size:14px;max-width:340px;margin:0 auto 22px;line-height:1.7}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="home" class="screen active">
+  <div class="home-hero">
+    <h1>VAULT BREAKER</h1>
+    <p class="home-sub">SOLVE THE PROBLEMS · CRACK THE CODE · OPEN THE VAULT</p>
+    <div class="prog-row">
+      <span class="prog-dot" id="da"></span>
+      <span class="prog-dot" id="db"></span>
+      <span class="prog-dot" id="dc"></span>
+      <span class="prog-dot" id="dd"></span>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="vcard unlocked" data-v="A" onclick="openVault('A')">
+      <div class="ve">🔐</div>
+      <div class="vault-name">VAULT A</div>
+      <div class="vdesc">Whole # ÷ Fractions</div>
+      <div class="diff-tag">EASY</div>
+      <div class="dnote">8-digit code</div>
+      <div class="ck" id="cka">✅</div>
+    </div>
+    <div class="vcard locked" data-v="B" id="vcb">
+      <div class="lk" id="lkb">🔒</div>
+      <div class="ve">🔐</div>
+      <div class="vault-name">VAULT B</div>
+      <div class="vdesc">Fractions + Word Problems</div>
+      <div class="diff-tag">MEDIUM</div>
+      <div class="dnote">8-digit code</div>
+      <div class="ck" id="ckb">✅</div>
+    </div>
+    <div class="vcard locked" data-v="C" id="vcc">
+      <div class="lk" id="lkc">🔒</div>
+      <div class="ve">🔐</div>
+      <div class="vault-name">VAULT C</div>
+      <div class="vdesc">Fraction ÷ Fraction</div>
+      <div class="diff-tag">ADVANCED</div>
+      <div class="dnote">8-digit code</div>
+      <div class="ck" id="ckc">✅</div>
+    </div>
+    <div class="vcard locked" data-v="D" id="vcd">
+      <div class="lk" id="lkd">🔒</div>
+      <div class="ve">🔐</div>
+      <div class="vault-name">VAULT D</div>
+      <div class="vdesc">Mixed Challenge</div>
+      <div class="diff-tag">EXTREME</div>
+      <div class="dnote">16-digit code</div>
+      <div class="ck" id="ckd">✅</div>
+    </div>
+  </div>
+  <button class="reset-btn" onclick="doReset()">⟳ Reset All Progress</button>
+</div>
+
+<!-- VAULT SCREEN -->
+<div id="vs" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="screen-title" id="vstitle">VAULT A</div>
+  </div>
+  <div class="vbody">
+    <div class="vletter" id="vletter"></div>
+    <div class="door-wrap">
+      <div class="v-out" id="vdoor">
+        <div class="bolts"><div class="bolt bt"></div><div class="bolt bb"></div><div class="bolt bl"></div><div class="bolt br"></div></div>
+        <div class="v-dial" id="vdial"><div class="v-ctr"></div></div>
+      </div>
+    </div>
+    <div class="section-label">SOLVE THESE CLUES AROUND THE ROOM</div>
+    <div class="hints" id="hints"></div>
+    <div class="section-label">ENTER THE PASSCODE</div>
+    <div class="ccode">
+      <div class="cboxes" id="cboxes"></div>
+      <input class="cinput" id="cinput" maxlength="16" placeholder="TYPE CODE HERE" oninput="onInput()" onkeydown="onKey(event)" autocomplete="off" spellcheck="false">
+      <button class="ubtn" id="ubtn" onclick="tryCode()">🔓 UNLOCK THE VAULT</button>
+      <div class="errmsg" id="errmsg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ALL DONE -->
+<div id="done" class="screen">
+  <div class="dicon">🏆</div>
+  <h1>ALL VAULTS CRACKED!</h1>
+  <p>You solved every fraction challenge and unlocked every vault. Outstanding work, Math Champion!</p>
+  <button class="ubtn" style="width:auto;padding:13px 30px;margin-top:4px;border-color:var(--gold);color:var(--gold)" onclick="goHome()">← Back to Vaults</button>
+</div>
+
+<!-- SUCCESS OVERLAY -->
+<div class="soverlay" id="sov">
+  <div class="scard">
+    <div class="sicon" id="sico">🎉</div>
+    <div class="stitle" id="stit">VAULT CRACKED!</div>
+    <div class="ssub" id="ssub"></div>
+    <button class="snext" id="snext">NEXT VAULT →</button>
+    <button class="shome" onclick="closeS();goHome()">Home</button>
+  </div>
+</div>
+
+<script>
+const VD = {
+  A:{label:'VAULT A',col:'var(--blue)',pc:'KBTNRXYM',n:8,clues:['A-1','A-2','A-3','A-4','A-5','A-6','A-7','A-8']},
+  B:{label:'VAULT B',col:'var(--green)',pc:'FPZJNCYH',n:8,clues:['B-1','B-2','B-3','B-4','B-5','B-6','B-7','B-8']},
+  C:{label:'VAULT C',col:'var(--orange)',pc:'TKRBNCQD',n:8,clues:['C-1','C-2','C-3','C-4','C-5','C-6','C-7','C-8']},
+  D:{label:'VAULT D',col:'var(--red)',pc:'KBTNRPYMFKBJRPCD',n:16,clues:['D-1','D-2','D-3','D-4','D-5','D-6','D-7','D-8','D-9','D-10','D-11','D-12','D-13','D-14','D-15','D-16']}
+};
+const ORD=['A','B','C','D'];
+let cur='A';
+
+function getProg(){try{return JSON.parse(localStorage.getItem('vbp')||'{"u":["A"],"p":[]}')}catch{return{u:['A'],p:[]}}}
+function saveProg(p){localStorage.setItem('vbp',JSON.stringify(p))}
+
+function doReset(){
+  if(confirm('Reset all progress? All vaults will be locked again.'))
+    {saveProg({u:['A'],p:[]});refresh();}
+}
+
+function refresh(){
+  const p=getProg();
+  ORD.forEach(v=>{
+    const card=document.querySelector(`.vcard[data-v="${v}"]`);
+    if(!card)return;
+    const lk=document.getElementById('lk'+v.toLowerCase());
+    const ck=document.getElementById('ck'+v.toLowerCase());
+    const un=p.u.includes(v),pa=p.p.includes(v);
+    card.classList.toggle('unlocked',un);
+    card.classList.toggle('locked',!un);
+    card.classList.toggle('passed',pa);
+    card.onclick=un?()=>openVault(v):null;
+    if(lk)lk.style.display=un?'none':'';
+    if(ck)ck.style.display=pa?'':'none';
+    const dot=document.getElementById('d'+v.toLowerCase());
+    if(dot)dot.classList.toggle('done',pa);
+  });
+}
+
+function openVault(v){
+  cur=v;
+  const d=VD[v];
+  const t=document.getElementById('vstitle');
+  t.textContent=d.label; t.style.color=d.col;
+  const vl=document.getElementById('vletter');
+  vl.textContent=v; vl.style.color=d.col;
+  // hints
+  const h=document.getElementById('hints'); h.innerHTML='';
+  d.clues.forEach(c=>{const p=document.createElement('div');p.className='hpill';p.textContent=c;h.appendChild(p)});
+  // boxes
+  const cb=document.getElementById('cboxes'); cb.innerHTML='';
+  const half=d.n===16?8:d.n;
+  for(let i=0;i<d.n;i++){
+    if(i===half&&d.n===16){const s=document.createElement('div');s.className='cbox csep';s.textContent='·';cb.appendChild(s)}
+    const b=document.createElement('div');b.className='cbox';b.id='cb'+i;cb.appendChild(b);
+  }
+  // input & button
+  const inp=document.getElementById('cinput');
+  inp.value='';inp.maxLength=d.n;
+  const ub=document.getElementById('ubtn');
+  ub.style.borderColor=d.col;ub.style.color=d.col;
+  // reset door
+  const door=document.getElementById('vdoor');
+  door.className='v-out';door.style.borderColor='';door.style.boxShadow='';
+  document.getElementById('vdial').className='v-dial';
+  document.getElementById('errmsg').textContent='';
+  show('vs');
+}
+
+function onInput(){
+  const v=document.getElementById('cinput').value.toUpperCase();
+  document.getElementById('cinput').value=v;
+  const n=VD[cur].n;
+  for(let i=0;i<n;i++){
+    const b=document.getElementById('cb'+i);
+    if(!b)continue;
+    if(v[i]){b.textContent=v[i];b.classList.add('on')}
+    else{b.textContent='';b.classList.remove('on')}
+  }
+  document.getElementById('errmsg').textContent='';
+}
+function onKey(e){if(e.key==='Enter')tryCode()}
+
+function tryCode(){
+  const val=document.getElementById('cinput').value.toUpperCase().trim();
+  const d=VD[cur];
+  if(val.length<d.n){setErr(`Need all ${d.n} characters!`);shake();return}
+  if(val===d.pc){correct()}
+  else{setErr('Wrong code — keep searching! 🔍');shake()}
+}
+
+function setErr(m){
+  const e=document.getElementById('errmsg');e.textContent=m;
+  setTimeout(()=>{if(e.textContent===m)e.textContent=''},3000);
+}
+
+function shake(){
+  const door=document.getElementById('vdoor');
+  door.style.borderColor='var(--red)';door.style.boxShadow='0 0 22px rgba(239,83,80,.55)';
+  door.classList.remove('shake');void door.offsetWidth;door.className='v-out shake';
+  door.addEventListener('animationend',()=>{door.className='v-out';door.style.borderColor='';door.style.boxShadow=''},{ once:true});
+}
+
+function correct(){
+  const d=VD[cur];
+  for(let i=0;i<d.n;i++){const b=document.getElementById('cb'+i);if(b)b.classList.add('ok')}
+  document.getElementById('vdial').classList.add('spin');
+  const door=document.getElementById('vdoor');
+  door.style.borderColor='var(--gold)';door.style.boxShadow='0 0 44px rgba(240,192,64,.75)';
+  setTimeout(()=>{door.classList.add('opening');setTimeout(showSuccess,900)},400);
+  const p=getProg();
+  if(!p.p.includes(cur))p.p.push(cur);
+  const idx=ORD.indexOf(cur);
+  if(idx<3&&!p.u.includes(ORD[idx+1]))p.u.push(ORD[idx+1]);
+  saveProg(p);
+}
+
+function showSuccess(){
+  const v=cur,last=v==='D';
+  document.getElementById('sico').textContent=last?'🏆':'🎉';
+  document.getElementById('stit').textContent=last?'ALL VAULTS CRACKED!':'VAULT CRACKED!';
+  const nxt={A:'Vault B',B:'Vault C',C:'Vault D'};
+  document.getElementById('ssub').textContent=last
+    ?'Incredible! You solved every fraction challenge. You are a Math Champion!'
+    :`You cracked ${VD[v].label}! ${nxt[v]} is now unlocked. Keep going!`;
+  const nb=document.getElementById('snext');
+  if(last){nb.textContent='🏆 View Trophy';nb.onclick=()=>{closeS();show('done')}}
+  else{nb.textContent='UNLOCK '+nxt[v].toUpperCase()+' →';nb.onclick=()=>{closeS();openVault(ORD[ORD.indexOf(v)+1])}}
+  document.getElementById('sov').classList.add('show');
+}
+
+function closeS(){document.getElementById('sov').classList.remove('show')}
+function goHome(){show('home');refresh()}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+
+refresh();
+</script>
+</body>
+</html>
